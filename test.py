@@ -57,28 +57,28 @@ def _init_ffmpeg_env_core():
 
 # 成果类型匹配规则（OCR识别用）
 achievement_rules = {
-    '期刊论文': {'pattern': r'[学报 | 期刊 | 杂志].*卷.*期 | ISSN:\d+',
-                 'keywords': ['期刊', '学报', '论文', '发表', '卷', '期'], 'priority': 1},
-    '发明专利': {'pattern': r'ZL\d{4}\d{8}(\.\d+)?|发明专利申请号 | 公开号',
+    '期刊论文': {'pattern': r'[学报|期刊|杂志].*卷.*期|ISSN:\d+|\[J\]|参考文献.*\[J\]',
+                 'keywords': ['期刊', '学报', '论文', '发表', '卷', '期', '[J]'], 'priority': 1},
+    '发明专利': {'pattern': r'ZL\d{4}\d{8}(\.\d+)?|发明专利申请号|公开号',
                  'keywords': ['发明', '专利', 'ZL', '申请号', '公开号'], 'priority': 1},
     '实用新型专利': {'pattern': r'实用新型专利|ZL\d{4}2\d{7}', 'keywords': ['实用新型', '专利', 'ZL'], 'priority': 1},
-    '会议论文': {'pattern': r'会议论文 | 会议集 |Proceedings', 'keywords': ['会议', '研讨会', '论坛'],
+    '会议论文': {'pattern': r'会议论文|会议集|Proceedings|论文集', 'keywords': ['会议', '研讨会', '论坛', '论文集'],
                  'priority': 2},
-    '教材': {'pattern': r'教材|ISBN[:：]?\s*\d+|主编 [:：]?|副主编 [:：]?|出版社 [:：]?',
+    '教材': {'pattern': r'教材|ISBN[:：]?\s*\d+|主编[:：]?|副主编[:：]?|出版社[:：]?',
              'keywords': ['教材', '主编', '副主编', 'ISBN', '出版社', '规划教材', '行业教材'],
              'priority': 2},
-    '专著': {'pattern': r'专著|ISBN:\d+|独著 | 合著', 'keywords': ['专著', '独著', '合著', 'ISBN'], 'priority': 2},
-    '软著': {'pattern': r'计算机软件著作权 | 软著登字第\d+ 号', 'keywords': ['软著', '软件著作权', '著作权'],
+    '专著': {'pattern': r'专著|ISBN:\d+|独著|合著', 'keywords': ['专著', '独著', '合著', 'ISBN'], 'priority': 2},
+    '软著': {'pattern': r'计算机软件著作权|软著登字第\d+号', 'keywords': ['软著', '软件著作权', '著作权'],
              'priority': 3},
-    '教学成果获奖': {'pattern': r'成果奖 | 科技奖 | 一等奖 | 二等奖', 'keywords': ['成果', '获奖', '科技奖', '一等奖', '二等奖'],
+    '教学成果获奖': {'pattern': r'成果奖|科技奖|一等奖|二等奖', 'keywords': ['成果', '获奖', '科技奖', '一等奖', '二等奖'],
                  'priority': 3},
-    '教学竞赛获奖': {'pattern': r'教学竞赛 | 教学奖 | 课堂教学', 'keywords': ['教学竞赛', '教学奖', '课堂教学'],
+    '教学竞赛获奖': {'pattern': r'教学竞赛|教学奖|课堂教学', 'keywords': ['教学竞赛', '教学奖', '课堂教学'],
                      'priority': 3},
-    '指导学生获奖': {'pattern': r'指导老师 | 学生竞赛 | 大学生.*竞赛 | 参赛同学', 'keywords': ['指导老师', '学生', '竞赛', '获奖'],
+    '指导学生获奖': {'pattern': r'指导老师|学生竞赛|大学生.*竞赛|参赛同学', 'keywords': ['指导老师', '学生', '竞赛', '获奖'],
                      'priority': 2},
-    '教研教改和课程建设项目': {'pattern': r'教学改革研究 | 教改 | 课程建设 | 一流本科课程 | 课程思政 | 高等学校教育教学改革',
+    '教研教改和课程建设项目': {'pattern': r'教学改革研究|教改|课程建设|一流本科课程|课程思政|高等学校教育教学改革',
                                 'keywords': ['教学改革', '教改', '课程建设', '一流课程', '课程思政', '立项', '湖南省普通高等学校'],
-                                'priority': 1}
+                                'priority': 3}
 }
 
 # 配置日志
@@ -161,10 +161,12 @@ class User(db.Model):
     college = db.Column(db.String(100))
     department = db.Column(db.String(100))
     research_room = db.Column(db.String(100))
+    professional_title = db.Column(db.String(50))  # 新增：职称字段
     role = db.Column(db.String(20), nullable=False, default='teacher')
     api_config = db.Column(db.Text, default='{}')
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
     update_time = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 
     # 密码加密/验证
     def set_password(self, password):
@@ -286,6 +288,9 @@ class JournalPaper(db.Model):
     publish_year = db.Column(db.Integer)  # 发表年份
     publish_date = db.Column(db.Date)  # 发表日期
     attachment = db.Column(db.String(256))  # 论文附件路径
+    contribution_degree = db.Column(db.String(50))  # 新增：贡献度（如：第一作者、通讯作者、独立作者等）
+    similarity_check = db.Column(db.Float)  # 新增：查重率（百分比数值）
+    similarity_report = db.Column(db.String(256))  # 新增：查重报告文件路径
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
     update_time = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     public_team_ids = db.Column(db.Text, default='', comment='公开给的团队 ID（逗号分隔）')
@@ -318,6 +323,9 @@ class ConferencePaper(db.Model):
     publish_year = db.Column(db.Integer)  # 发表年份
     attachment = db.Column(db.String(256))  # 论文附件路径
     related_personnel_ids = db.Column(db.Text, default='', comment='关联人员 ID（逗号分隔，关联 user 表的 id，包含录入者和共同作者）')
+    contribution_degree = db.Column(db.String(50))  # 新增：贡献度（如：第一作者、通讯作者、独立作者等）
+    similarity_check = db.Column(db.Float)  # 新增：查重率（百分比数值）
+    similarity_report = db.Column(db.String(256))  # 新增：查重报告文件路径
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
     update_time = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     public_team_ids = db.Column(db.Text, default='', comment='公开给的团队 ID（逗号分隔）')
@@ -556,7 +564,7 @@ class Patent(db.Model):
 
 
 class SoftwareCopyright(db.Model):
-    """软件著作表"""
+    """软件著作权表"""
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, comment='录入用户 ID')
     title = db.Column(db.String(500), nullable=False)  # 软件名称
@@ -767,7 +775,7 @@ def generate_nav_menu(user):
 
     elif user.role == 'team_leader':
         base_menu.append('<li><a href="/user/settings">个人账户设置</a></li>')
-        base_menu.append('<li><a href="/team/voice_export">🎙️ 团队语音导出</a></li>')
+        base_menu.append('<li><a href="/team/voice_export">🎙️ 语音导出团队成果</a></li>')
 
     # 成果管理菜单（仅普通教师可见）
     achievement_menu = [
@@ -779,18 +787,18 @@ def generate_nav_menu(user):
         '  </ul>',
         '</li>',
         '<li class="menu-group">',
-        '  <span onclick="toggleSubmenu(this)">📚 教材与专著</span>',  # 添加点击事件
+        '  <span onclick="toggleSubmenu(this)">📚 教材与专著管理</span>',  # 添加点击事件
         '  <ul class="submenu">',
         '    <li><a href="/achievement/textbook">教材</a></li>',
         '    <li><a href="/achievement/monograph">专著</a></li>',
         '  </ul>',
         '</li>',
-        '<li><a href="/achievement/teaching_project">🔬 教研教改和课程建设项目</a></li>',
+        '<li><a href="/achievement/teaching_project">🔬 教研教改和课程建设项目管理</a></li>',
         '<li class="menu-group">',
-        '  <span onclick="toggleSubmenu(this)">💡 专利与软著</span>',  # 添加点击事件
+        '  <span onclick="toggleSubmenu(this)">💡 专利与软著管理</span>',  # 添加点击事件
         '  <ul class="submenu">',
         '    <li><a href="/achievement/patent">专利</a></li>',
-        '    <li><a href="/achievement/software_copyright">软件著作</a></li>',
+        '    <li><a href="/achievement/software_copyright">软件著作权</a></li>',
         '  </ul>',
         '</li>',
         '<li class="menu-group">',
@@ -870,7 +878,7 @@ def render_base_layout(title, content, user):
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{title} - 教学成果管理系统</title>
+    <title>{title} - 高校教师教学成果智能管理系统</title>
     <style>
         /* 全局样式 */
         * {{
@@ -900,11 +908,12 @@ def render_base_layout(title, content, user):
         .sidebar:hover {{
             box-shadow: 4px 0 15px rgba(0,0,0,0.25);
         }}
-        .sidebar-header {{
+                .sidebar-header {{
             padding: 25px 20px;
             background: rgba(0,0,0,0.2);
             border-bottom: 2px solid rgba(255,255,255,0.1);
             margin-bottom: 0;
+            text-align: center;
         }}
         .sidebar-header h2 {{
             font-size: 20px;
@@ -912,7 +921,10 @@ def render_base_layout(title, content, user):
             color: #3498db;
             text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
             letter-spacing: 1px;
+            line-height: 1.8;
+            text-align: center;
         }}
+
         .sidebar-menu {{
             list-style: none;
             padding: 15px 10px;
@@ -1091,22 +1103,6 @@ def render_base_layout(title, content, user):
             position: relative;
             overflow: hidden;
         }}
-        .btn::before {{
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.2);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
-        }}
-        .btn:hover::before {{
-            width: 300px;
-            height: 300px;
-        }}
         .btn:hover {{
             transform: translateY(-3px);
             box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
@@ -1260,7 +1256,7 @@ def render_base_layout(title, content, user):
     <!-- 左侧导航栏 -->
     <div class="sidebar">
         <div class="sidebar-header">
-            <h2>🎓 教学成果管理系统</h2>
+            <h2>🎓 高校教师教学成果智能管理系统</h2>
         </div>
         {nav_menu}
     </div>
@@ -1548,6 +1544,19 @@ def render_achievement_list(model, title, fields_config, current_user):
             elif field_name == 'textbook_level_id' and value:
                 textbook_level = db.session.get(TextbookLevel, value)
                 value = textbook_level.level_name if textbook_level else value
+            elif field_name == 'public_team_ids' and value:
+                team_ids = [id_str.strip() for id_str in str(value).split(',') if id_str.strip()]
+                team_names = []
+                for team_id in team_ids:
+                    try:
+                        team = db.session.get(Team, int(team_id))
+                        if team:
+                            team_names.append(team.name)
+                    except (ValueError, TypeError):
+                        continue
+                value = '，'.join(team_names) if team_names else ''
+            elif field_name == 'public_team_ids' and not value:
+                value = '未公开'
 
                 # 核心修复：处理期刊论文的收录情况字段（将 ID 列表转为名称列表）
             elif field_name == 'inclusion_type_ids' and value:
@@ -1571,7 +1580,10 @@ def render_achievement_list(model, title, fields_config, current_user):
                 # 附件字段显示下载链接
             elif field_name == 'attachment' and value:
                 filename = os.path.basename(value)
-                value = f'<a href="/download?path={value}" target="_blank">📎 {filename}</a>' if value else ''
+                value = f'<a href="/download?path={value}" target="_blank">下载</a>' if value else ''
+            elif field_name in ['textbook_attachment', 'monograph_attachment'] and value:
+                filename = os.path.basename(value)
+                value = f'<a href="/download?path={value}" target="_blank">下载</a>'
 
             table_html += f'<td style="padding:10px; border:1px solid #dee2e6;">{value}</td>'
         # 操作列（仅自己的成果可修改/删除）【核心修改：删除语音导出按钮】
@@ -1594,16 +1606,26 @@ def render_achievement_list(model, title, fields_config, current_user):
 
     # 分页控件
     pagination_html = '''
-    <div style="margin-top:20px; text-align:center;">
-    '''
+            <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center;">
+            '''
     if pagination.has_prev:
         pagination_html += f'<a href="?page={pagination.prev_num}" class="btn " style="margin:0 5px;">上一页</a>'
+    else:
+        pagination_html += '<span></span>'
+
+    if pagination.pages > 0:
+        pagination_html += f'''
+                <span style="margin:0 10px;">第{pagination.page}页 / 共{pagination.pages}页</span>
+            '''
+    else:
+        pagination_html += '<span></span>'
+
     if pagination.has_next:
         pagination_html += f'<a href="?page={pagination.next_num}" class="btn " style="margin:0 5px;">下一页</a>'
-    pagination_html += f'''
-        <span style="margin:0 10px;">第{pagination.page}页 / 共{pagination.pages}页</span>
-    </div>
-    '''
+    else:
+        pagination_html += '<span></span>'
+
+    pagination_html += '</div>'
 
     content = table_html + pagination_html
     return render_base_layout(title, content, current_user)
@@ -1747,14 +1769,27 @@ def render_achievement_form(model, title, fields_config, item_id=None):
 
             # 普通多选框（团队等）
             current_user = get_current_user()
-            teams = Team.query.all()  # 可根据权限过滤（如仅显示用户加入/管理的团队）
+
+            # 检查用户是否加入了至少一个团队
+            user_joined_teams = UserTeam.query.filter_by(user_id=current_user.id).all()
+
+            # 如果用户没有加入任何团队，则不显示公开团队字段
+            if field_name == 'public_team_ids' and not user_joined_teams:
+                continue
+
+            # 获取用户有权限看到的团队列表（用户加入的团队 + 用户管理的团队）
+            joined_team_ids = [ut.team_id for ut in user_joined_teams]
+            managed_team_ids = [team.id for team in Team.query.filter_by(leader_id=current_user.id).all()]
+            accessible_team_ids = list(set(joined_team_ids + managed_team_ids))
+
+            teams = Team.query.filter(Team.id.in_(accessible_team_ids)).all() if accessible_team_ids else []
             selected_ids = []
             if current_value and current_value.strip():
                 selected_ids = [id_str.strip() for id_str in current_value.split(',') if id_str.strip()]
             form_html += f'<div class="form-group">'
             form_html += f'<label>{field_label} {"*" if required else ""}</label>'
             form_html += f'<select name="{field_name}" multiple size="5" {required}>'
-            form_html += '<option value="" style="display:none;"></option>'  # 新增：隐藏空选项
+            form_html += '<option value="" style="display:none;"></option>'
             for team in teams:
                 selected = 'selected' if str(team.id) in selected_ids else ''
                 form_html += f'<option value="{team.id}" {selected}>{team.name}</option>'
@@ -1762,6 +1797,7 @@ def render_achievement_form(model, title, fields_config, item_id=None):
             form_html += '<p style="margin-top:5px; color:#666;">提示：按住 Ctrl 键可多选/取消选择</p></div>'
             # 核心添加：跳过后续普通输入框渲染，避免重复
             continue
+
 
         # 处理文件上传字段
         elif field_type == 'file':
@@ -1782,12 +1818,12 @@ def render_achievement_form(model, title, fields_config, item_id=None):
         form_html += '</div>'
 
     form_html += '''
-        <div class="form-group">
-            <button type="submit" class="btn">保存</button>
-            <a href="javascript:history.back()" class="btn" style="background-color:#95a5a6; margin-left:10px;">取消</a>
-        </div>
-    </form>
-    '''
+            <div class="form-group" style="margin-top:30px; padding-top:20px; border-top:2px solid #e0e0e0; display:flex; align-items:center;">
+                <button type="submit" class="btn">保存</button>
+                <a href="javascript:history.back()" class="btn" style="background-color:#95a5a6; margin-left:10px;">取消</a>
+            </div>
+        </form>
+        '''
 
     return render_base_layout(title, form_html, current_user)
 
@@ -1804,6 +1840,10 @@ def handle_achievement_submit(model, fields_config):
         flash('无权限修改该成果！', 'danger')
         return redirect(request.referrer or url_for('index'))
 
+    if item and item.user_id != current_user.id:
+        flash('无权限修改该成果！', 'danger')
+        return redirect(request.referrer or url_for('index'))
+    
     if not item:
         item = model()
         item.user_id = current_user.id
@@ -1844,10 +1884,9 @@ def handle_achievement_submit(model, fields_config):
         if field_type == 'file':
             continue
 
-        value = request.form.get(field_name, '').strip()
-
         # 处理外键字段（select 类型且字段名以_id 结尾）- 只保存 ID，不保存对象
         if field_type == 'select' and field_name.endswith('_id'):
+            value = request.form.get(field_name, '').strip()
             if value == '' or value is None:
                 value = None
             else:
@@ -1900,6 +1939,11 @@ def handle_achievement_submit(model, fields_config):
                             value = None
                 except Exception:
                     value = None
+
+            setattr(item, field_name, value)
+            continue
+
+        value = request.form.get(field_name, '').strip()
 
         if field_type == 'number':
             if value == '':
@@ -1961,7 +2005,8 @@ def handle_achievement_submit(model, fields_config):
         elif value == '':
             value = None
 
-        setattr(item, field_name, value)
+        if not (field_type == 'select' and field_name.endswith('_id')):
+            setattr(item, field_name, value)
 
 
     for field in fields_config:
@@ -1976,6 +2021,13 @@ def handle_achievement_submit(model, fields_config):
                 setattr(item, field['name'], new_path)
 
     item.update_time = datetime.now()
+
+    # 强制标记对象为已修改（确保外键字段变更能被检测到）
+    from sqlalchemy.orm import attributes
+    for field in fields_config:
+        field_name = field['name']
+        if field.get('type') == 'select' and field_name.endswith('_id'):
+            attributes.flag_modified(item, field_name)
 
     try:
         if not item_id:
@@ -2070,11 +2122,26 @@ def render_achievement_stats(model, title, fields_config, current_user):
 
     for item in items:
         year = getattr(item, date_field, '')
-        if isinstance(year, int) and year:
+
+        # 处理None或空值
+        if not year:
+            continue
+
+        # 处理整数类型
+        if isinstance(year, int):
             year_stats[year] = year_stats.get(year, 0) + 1
-        elif isinstance(year, date) and year:
-            year = year.year
-            year_stats[year] = year_stats.get(year, 0) + 1
+        # 处理date/datetime类型
+        elif isinstance(year, (date, datetime)):
+            year_value = year.year
+            year_stats[year_value] = year_stats.get(year_value, 0) + 1
+        # 处理字符串类型（如"2024"或"2024年"）
+        elif isinstance(year, str):
+            # 尝试提取年份数字
+            import re
+            year_match = re.search(r'\d{4}', year)
+            if year_match:
+                year_value = int(year_match.group())
+                year_stats[year_value] = year_stats.get(year_value, 0) + 1
 
     # 生成统计HTML
     stats_html = f'''
@@ -2195,6 +2262,18 @@ def export_achievement_excel(model, fields_config, current_user, start_date=None
             elif field_name == 'textbook_level_id' and value:
                 textbook_level = db.session.get(TextbookLevel, value)
                 value = textbook_level.level_name if textbook_level else ''
+            elif field_name == 'public_team_ids' and value:
+                # 处理公开团队字段：将ID转换为团队名称
+                try:
+                    team_ids = [int(tid.strip()) for tid in str(value).split(',') if tid.strip()]
+                    team_names = []
+                    for tid in team_ids:
+                        team = db.session.get(Team, tid)
+                        if team:
+                            team_names.append(team.name)
+                    value = '、'.join(team_names) if team_names else ''
+                except:
+                    value = ''
 
             if value is None:
                 value = ''
@@ -2323,6 +2402,7 @@ def ai_analyze_citation(citation_text, api_key):
         print(f"AI分析会议论文失败：{e}")
         return {'会议地点': '', '起止页码': ''}
 
+
 def crawl_cnki_journal(keyword, max_papers=3, driver_path=r'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedgedriver.exe'):
     """爬取知网期刊论文"""
     # 浏览器配置
@@ -2335,8 +2415,15 @@ def crawl_cnki_journal(keyword, max_papers=3, driver_path=r'C:\\Program Files (x
     options.add_argument('--disable-blink-features=AutomationControlled')
 
     try:
-        service = Service(driver_path)
+        service = Service()
         browser = webdriver.Edge(service=service, options=options)
+
+        from selenium.webdriver.edge.service import Service as EdgeService
+        from selenium.webdriver.common.driver_finder import DriverFinder
+
+        service = EdgeService()
+        browser = webdriver.Edge(service=service, options=options)
+
         browser.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
             "source": """
                 Object.defineProperty(navigator, 'webdriver', {get: () => undefined});
@@ -2454,7 +2541,9 @@ def crawl_cnki_conference(keyword, max_papers=3, driver_path=r'C:\\Program Files
     options.add_argument('--disable-images')
 
     try:
-        service = Service(driver_path)
+        from selenium.webdriver.edge.service import Service as EdgeService
+
+        service = EdgeService()
         browser = webdriver.Edge(service=service, options=options)
         browser.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
             "source": """
@@ -2710,7 +2799,7 @@ def baidu_ocr_recognize(image_path, current_user):
 
 
 def extract_achievement_info(ocr_text):
-    """解析 OCR 文本，提取成果信息（仅识别教研教改和课程建设项目）"""
+    """解析 OCR 文本，提取成果信息（优先识别会议论文）"""
     if not ocr_text.strip():
         return {
             'type_name': '识别失败',
@@ -2720,37 +2809,34 @@ def extract_achievement_info(ocr_text):
             'confidence': 0.0
         }
 
-    # 规则匹配成果类型（仅教研教改和课程建设项目）
+    # 规则匹配成果类型（按优先级排序）
     clean_text = unicodedata.normalize('NFKC', ocr_text)
     clean_text = re.sub(r'\s+', ' ', clean_text)
     lines = [line.strip() for line in ocr_text.split('\n') if line.strip()]
     title = lines[0] if lines else ''
 
-    if '教学改革' in clean_text or '教改' in clean_text:
-        return {
-            'type_name': '教研教改和课程建设项目',
-            'title': title,
-            'extra_fields': {},
-            'raw_text': ocr_text,
-            'confidence': 0.95
-        }
-
-    # 匹配关键词
+    # 按优先级顺序匹配所有成果类型
     matched_type = None
     confidence = 0.0
 
-    rule = achievement_rules['教研教改和课程建设项目']
+    # 将成果类型按优先级排序（priority值小的优先）
+    sorted_types = sorted(achievement_rules.items(), key=lambda x: x[1]['priority'])
 
-    # 关键词匹配（只要包含任意一个关键词即匹配）
-    keyword_matched = [kw for kw in rule['keywords'] if kw in clean_text]
-    if keyword_matched:
-        matched_type = '教研教改和课程建设项目'
-        confidence = min(0.7 + len(keyword_matched) * 0.05, 0.95)
+    # 第一轮：优先尝试正则表达式匹配（更精确）
+    for type_name, rule in sorted_types:
+        if re.search(rule['pattern'], clean_text, re.IGNORECASE | re.MULTILINE):
+            matched_type = type_name
+            confidence = 0.9
+            break
 
-    # 正则匹配（兜底）
-    if not matched_type and re.search(rule['pattern'], clean_text, re.IGNORECASE | re.MULTILINE):
-        matched_type = '教研教改和课程建设项目'
-        confidence = 0.9
+    # 第二轮：如果正则未匹配，再尝试关键词匹配
+    if not matched_type:
+        for type_name, rule in sorted_types:
+            keyword_matched = [kw for kw in rule['keywords'] if kw in clean_text]
+            if keyword_matched:
+                matched_type = type_name
+                confidence = min(0.7 + len(keyword_matched) * 0.05, 0.95)
+                break
 
     # 如果未匹配到，返回"识别失败"，由 AI 进一步分析
     if not matched_type:
@@ -3471,7 +3557,7 @@ def ai_analyze_achievement_text(ocr_text, api_key, current_user=None):
 - register_date: 登记日期（格式 YYYY-MM-DD）
 
 
-### 教研教改和课程建设项目字段（重点新增）
+### 教研教改和课程建设项目字段
 - title: 项目名称（必填，从项目名单表格中提取）
 - project_code: 项目编号（序号或正式编号，如"1"、"2019JG001"等）
 - project_leader: 项目负责人/主持人（从表格"主持人"列提取，文本格式，如"李超"）
@@ -3529,10 +3615,6 @@ def ai_analyze_achievement_text(ocr_text, api_key, current_user=None):
 2. 所有字段值为字符串类型，无信息则为空字符串
 3. 必须包含 confidence 字段（0-1，代表识别置信度）
 4. type_name 字段必须匹配指定的成果类型列表
-5. 对于教研教改和课程建设项目，重点关注以下特征词：
-   - "教学改革研究"、"教改"、"课程建设"、"一流本科课程"、"课程思政"
-   - "学校名称"、"项目名称"、"主持人"、"参加人员"、"项目类别"
-   - "普通教育"、"湖南省普通高等学校"等
 """
 
     payload = {
@@ -3943,7 +4025,7 @@ def index():
     if user.role == 'teacher':
         content = '''
         <h2>教师工作台</h2>
-        <p>欢迎使用教学成果管理系统！</p>
+        <p>欢迎使用高校教师教学成果智能管理系统！</p>
         <p>您可以通过左侧导航栏管理您的论文、专利、获奖等教学成果。</p>
         <ul>
             <li>📄 录入/编辑个人论文、教材等成果</li>
@@ -4012,7 +4094,7 @@ def login():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>登录 - 教学成果管理系统</title>
+    <title>登录 - 高校教师教学成果智能管理系统</title>
     <style>
         body {{
             font-family: "Microsoft YaHei", sans-serif;
@@ -4096,7 +4178,7 @@ def login():
 </head>
 <body>
     <div class="login-box">
-        <h2>教学成果管理系统</h2>
+        <h2>高校教师教学成果智能管理系统</h2>
         {flash_messages}
         <form method="POST">
             <div class="form-group">
@@ -4184,7 +4266,7 @@ def register():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>注册 - 教学成果管理系统</title>
+    <title>注册 - 高校教师教学成果智能管理系统</title>
     <style>
         body {{
             font-family: "Microsoft YaHei", sans-serif;
@@ -4341,6 +4423,37 @@ def user_settings():
     # 处理表单提交
     if request.method == 'POST':
         try:
+            # 获取新用户名和工号
+            new_username = request.form.get('username', '').strip()
+            new_employee_id = request.form.get('employee_id', '').strip()
+
+            # 校验用户名是否为空
+            if not new_username:
+                flash('用户名不能为空！', 'danger')
+                return redirect(url_for('user_settings'))
+
+            # 校验工号是否为空
+            if not new_employee_id:
+                flash('工号不能为空！', 'danger')
+                return redirect(url_for('user_settings'))
+
+            # 校验用户名是否被其他用户占用
+            existing_user = User.query.filter(User.username == new_username, User.id != current_user.id).first()
+            if existing_user:
+                flash(f'用户名"{new_username}"已被其他用户使用！', 'danger')
+                return redirect(url_for('user_settings'))
+
+            # 校验工号是否被其他用户占用
+            existing_emp = User.query.filter(User.employee_id == new_employee_id,
+                                             User.id != current_user.id).first()
+            if existing_emp:
+                flash(f'工号"{new_employee_id}"已被其他用户使用！', 'danger')
+                return redirect(url_for('user_settings'))
+
+            # 更新用户名和工号
+            current_user.username = new_username
+            current_user.employee_id = new_employee_id
+
             # 基础信息更新
             current_user.gender = request.form.get('gender') or None
             birth_date_str = request.form.get('birth_date')
@@ -4358,6 +4471,7 @@ def user_settings():
             current_user.college = request.form.get('college') or None
             current_user.department = request.form.get('department') or None
             current_user.research_room = request.form.get('research_room') or None
+            current_user.professional_title = request.form.get('professional_title') or None  # 新增：更新职称字段
 
             db.session.commit()
             flash('个人信息修改成功！', 'success')
@@ -4371,12 +4485,12 @@ def user_settings():
     <h2>个人信息修改</h2>
     <form method="POST">
         <div class="form-group">
-            <label>用户名（不可修改）</label>
-            <input type="text" value="{current_user.username}" disabled>
+            <label>用户名</label>
+            <input type="text" name="username" value="{current_user.username}">
         </div>
         <div class="form-group">
-            <label>工号（不可修改）</label>
-            <input type="text" value="{current_user.employee_id}" disabled>
+            <label>工号</label>
+            <input type="text" name="employee_id" value="{current_user.employee_id}">
         </div>
         <div class="form-group">
             <label>性别</label>
@@ -4422,6 +4536,19 @@ def user_settings():
             <label>教研室</label>
             <input type="text" name="research_room" value="{current_user.research_room or ''}">
         </div>
+        <div class="form-group">
+            <label>职称</label>
+            <select name="professional_title">
+                <option value="">请选择</option>
+                <option value="教授" {"selected" if current_user.professional_title == '教授' else ''}>教授</option>
+                <option value="副教授" {"selected" if current_user.professional_title == '副教授' else ''}>副教授</option>
+                <option value="讲师" {"selected" if current_user.professional_title == '讲师' else ''}>讲师</option>
+                <option value="助教" {"selected" if current_user.professional_title == '助教' else ''}>助教</option>
+                <option value="研究员" {"selected" if current_user.professional_title == '研究员' else ''}>研究员</option>
+                <option value="副研究员" {"selected" if current_user.professional_title == '副研究员' else ''}>副研究员</option>
+                <option value="其他" {"selected" if current_user.professional_title == '其他' else ''}>其他</option>
+            </select>
+        </div>
         <button type="submit" class="btn">保存修改</button>
     </form>
     <div style="margin-top:20px;">
@@ -4430,6 +4557,7 @@ def user_settings():
     </div>
     '''
     return render_base_layout('个人信息设置', form_html, current_user)
+
 
 
 @app.route('/user/change_password', methods=['GET', 'POST'])
@@ -4894,30 +5022,17 @@ def admin_team_manage():
 
 @app.route('/team/achievements')
 def team_achievements():
-    """团队负责人-团队成果多维度统计（仅统计公开给本团队的成果）"""
+    """团队负责人-团队成果多维度统计（按团队分开统计）"""
     current_user = get_current_user()
     if not current_user or current_user.role != 'team_leader':
         flash('无团队负责人权限！', 'danger')
         return redirect(url_for('index'))
 
-    # 获取团队信息和成员ID
+    # 获取团队信息
     teams = Team.query.filter_by(leader_id=current_user.id).all()
-    team_ids = [t.id for t in teams]
-    team_user_ids = [ut.user_id for ut in UserTeam.query.filter(UserTeam.team_id.in_(team_ids)).all()]
-    if not team_user_ids:
-        content = '<div class="alert alert-warning">暂无团队成员数据！</div>'
+    if not teams:
+        content = '<div class="alert alert-warning">暂无管理的团队！</div>'
         return render_base_layout('团队成果统计', content, current_user)
-
-    # 关键：获取当前管理的团队ID字符串列表（用于过滤public_team_ids）
-    managed_team_ids_str = [str(t.id) for t in teams]
-
-    # 多维度统计
-    stats = {
-        'total': {},  # 总数统计
-        'by_type': {},  # 按成果类型统计
-        'by_year': {},  # 按年份统计
-        'by_member': {}  # 按成员统计
-    }
 
     # 成果模型列表
     achievement_models = [
@@ -4933,187 +5048,195 @@ def team_achievements():
         ('指导学生获奖', StudentGuidanceAward)
     ]
 
-    # 统计总数和按类型（仅统计公开给本团队的成果）
-    total_count = 0
-    for name, model in achievement_models:
-        # 构建过滤条件：1. 属于团队成员 2. 公开给当前管理的任意团队
-        or_conditions = []
-        for team_id in managed_team_ids_str:
-            # 处理格式：",1,2,3," 避免部分匹配（如1匹配10）
-            or_conditions.append(
-                func.instr(func.concat(',', model.public_team_ids, ','), func.concat(',', team_id, ',')) > 0
-            )
+    # 按团队分别统计
+    all_teams_stats = []
 
-        # 执行过滤查询
-        query = model.query.filter(
-            model.user_id.in_(team_user_ids),
-            or_(*or_conditions)
-        )
-        count = query.count()
+    for team in teams:
+        team_id = team.id
+        team_id_str = str(team_id)
 
-        stats['total'][name] = count
-        total_count += count
-    stats['total']['总计'] = total_count
+        # 获取该团队成员ID
+        team_user_ids = [ut.user_id for ut in UserTeam.query.filter_by(team_id=team_id).all()]
 
-    # 按年份统计（仅统计公开给本团队的成果）
-    year_fields = {
-        JournalPaper: 'publish_year',
-        ConferencePaper: 'publish_year',
-        Textbook: 'publish_date',
-        Monograph: 'publish_date',
-        TeachingProject: 'start_date',
-        Patent: 'apply_date',
-        SoftwareCopyright: 'register_date',
-        TeachingAchievementAward: 'award_date',
-        TeachingCompetitionAward: 'award_date',
-        StudentGuidanceAward: 'award_date'
-    }
-    for name, model in achievement_models:
-        # 过滤公开给本团队的成果
-        or_conditions = []
-        for team_id in managed_team_ids_str:
-            or_conditions.append(
-                func.instr(func.concat(',', model.public_team_ids, ','), func.concat(',', team_id, ',')) > 0
-            )
+        if not team_user_ids:
+            continue
 
-        items = model.query.filter(
-            model.user_id.in_(team_user_ids),
-            or_(*or_conditions)
-        ).all()
+        # 统计该团队的成果
+        team_stats = {
+            'team_name': team.name,
+            'team_id': team_id,
+            'total': {},
+            'by_member': {},
+            'by_year': {}
+        }
 
-        field = year_fields[model]
-        for item in items:
-            value = getattr(item, field)
-            if value:
-                year = value.year if isinstance(value, date) else value
-                if year not in stats['by_year']:
-                    stats['by_year'][year] = {n: 0 for n, _ in achievement_models}
-                stats['by_year'][year][name] += 1
-
-    # 按成员统计（仅统计公开给本团队的成果）
-    team_users = User.query.filter(User.id.in_(team_user_ids)).all()
-    for user in team_users:
-        user_count = {}
+        # 统计总数和按类型
+        total_count = 0
         for name, model in achievement_models:
-            # 过滤该用户公开给本团队的成果
-            or_conditions = []
-            for team_id in managed_team_ids_str:
-                or_conditions.append(
-                    func.instr(func.concat(',', model.public_team_ids, ','), func.concat(',', team_id, ',')) > 0
-                )
+            query = model.query.filter(
+                model.user_id.in_(team_user_ids),
+                func.instr(func.concat(',', model.public_team_ids, ','), func.concat(',', team_id_str, ',')) > 0
+            )
+            count = query.count()
+            team_stats['total'][name] = count
+            total_count += count
+        team_stats['total']['总计'] = total_count
 
-            user_count[name] = model.query.filter(
-                model.user_id == user.id,
-                or_(*or_conditions)
-            ).count()
+        # 按成员统计
+        team_users = User.query.filter(User.id.in_(team_user_ids)).all()
+        for user in team_users:
+            user_count = {}
+            for name, model in achievement_models:
+                user_count[name] = model.query.filter(
+                    model.user_id == user.id,
+                    func.instr(func.concat(',', model.public_team_ids, ','), func.concat(',', team_id_str, ',')) > 0
+                ).count()
+            user_count['总计'] = sum(user_count.values())
+            team_stats['by_member'][user.username] = user_count
 
-        user_count['总计'] = sum(user_count.values())
-        stats['by_member'][user.username] = user_count
+        # 按年份统计
+        year_fields = {
+            JournalPaper: 'publish_year',
+            ConferencePaper: 'publish_year',
+            Textbook: 'publish_date',
+            Monograph: 'publish_date',
+            TeachingProject: 'start_date',
+            Patent: 'apply_date',
+            SoftwareCopyright: 'register_date',
+            TeachingAchievementAward: 'award_date',
+            TeachingCompetitionAward: 'award_date',
+            StudentGuidanceAward: 'award_date'
+        }
 
-    # 渲染统计页面（添加导出按钮）
-    stats_html = f'''
-    <h2>团队成果统计（负责人：{current_user.username}）</h2>
+        for name, model in achievement_models:
+            items = model.query.filter(
+                model.user_id.in_(team_user_ids),
+                func.instr(func.concat(',', model.public_team_ids, ','), func.concat(',', team_id_str, ',')) > 0
+            ).all()
 
-    <!-- 总数统计 -->
-    <div style="margin-bottom:30px;">
-        <h3>成果总数</h3>
-        <div style="padding:20px; background:#f5f7fa; border-radius:8px;">
-            <p>团队总成果数：<strong>{stats['total']['总计']}</strong> 项</p>
-            <table style="width:100%; border-collapse:collapse; margin-top:10px;">
-                <thead>
-                    <tr style="background:#e9ecef;">
-                        <th style="padding:10px; border:1px solid #dee2e6;">成果类型</th>
-                        <th style="padding:10px; border:1px solid #dee2e6;">数量（项）</th>
-                    </tr>
-                </thead>
-                <tbody>
-    '''
-    # 核心修改：为每个成果类型添加导出按钮
-    for name, count in stats['total'].items():
-        if name != '总计':
-            # 仅当有成果时显示导出按钮
-            export_btn = ''
-            if count > 0 and teams:  # 确保有团队ID
-                export_btn = f'''
-                <a href="/team/export_achievement?team_id={teams[0].id}&type={name}" 
-                   class="btn" 
-                   style="padding:5px 10px; font-size:12px; background:#27ae60; margin-left:10px;">
-                    导出公开成果
-                </a>
+            field = year_fields[model]
+            for item in items:
+                value = getattr(item, field)
+                if value:
+                    year = value.year if isinstance(value, date) else value
+                    if year not in team_stats['by_year']:
+                        team_stats['by_year'][year] = {n: 0 for n, _ in achievement_models}
+                    team_stats['by_year'][year][name] += 1
+
+        all_teams_stats.append(team_stats)
+
+    # 渲染统计页面
+    stats_html = f'<h2>团队成果统计（负责人：{current_user.username}）</h2>'
+
+    for team_stat in all_teams_stats:
+        stats_html += f'''
+        <div style="margin-bottom:40px; padding:20px; background:#f9f9f9; border-radius:8px;">
+            <h3 style="color:#2c3e50; border-bottom:2px solid #3498db; padding-bottom:10px;">团队：{team_stat['team_name']}</h3>
+
+            <!-- 总数统计 -->
+            <div style="margin-bottom:20px;">
+                <h4>成果总数</h4>
+                <div style="padding:15px; background:white; border-radius:5px;">
+                    <p>团队总成果数：<strong>{team_stat['total']['总计']}</strong> 项</p>
+                    <table style="width:100%; border-collapse:collapse; margin-top:10px;">
+                        <thead>
+                            <tr style="background:#e9ecef;">
+                                <th style="padding:10px; border:1px solid #dee2e6;">成果类型</th>
+                                <th style="padding:10px; border:1px solid #dee2e6;">数量（项）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+        '''
+
+        for name, count in team_stat['total'].items():
+            if name != '总计':
+                export_btn = ''
+                if count > 0:
+                    export_btn = f'''
+                    <a href="/team/export_achievement?team_id={team_stat['team_id']}&type={name}" 
+                       class="btn" 
+                       style="padding:5px 10px; font-size:12px; background:#27ae60; margin-left:10px;">
+                        导出公开成果
+                    </a>
+                    '''
+                stats_html += f'''
+                <tr>
+                    <td style="padding:10px; border:1px solid #dee2e6;">{name}</td>
+                    <td style="padding:10px; border:1px solid #dee2e6;">
+                        {count}
+                        {export_btn}
+                    </td>
+                </tr>
                 '''
-            stats_html += f'''
-            <tr>
-                <td style="padding:10px; border:1px solid #dee2e6;">{name}</td>
-                <td style="padding:10px; border:1px solid #dee2e6;">
-                    {count}
-                    {export_btn}
-                </td>
-            </tr>
-            '''
-    stats_html += '''
-                </tbody>
-            </table>
+
+        stats_html += '''
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 按成员统计 -->
+            <div style="margin-bottom:20px;">
+                <h4>按成员统计</h4>
+                <table style="width:100%; border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#e9ecef;">
+                            <th style="padding:10px; border:1px solid #dee2e6;">团队成员</th>
+        '''
+
+        for name, _ in achievement_models:
+            stats_html += f'<th style="padding:10px; border:1px solid #dee2e6;">{name}</th>'
+        stats_html += '<th style="padding:10px; border:1px solid #dee2e6;">总计</th>'
+        stats_html += '''
+                        </tr>
+                    </thead>
+                    <tbody>
+        '''
+
+        for username, counts in team_stat['by_member'].items():
+            stats_html += f'<tr><td style="padding:10px; border:1px solid #dee2e6;">{username}</td>'
+            for name, _ in achievement_models:
+                stats_html += f'<td style="padding:10px; border:1px solid #dee2e6;">{counts[name]}</td>'
+            stats_html += f'<td style="padding:10px; border:1px solid #dee2e6;"><strong>{counts["总计"]}</strong></td></tr>'
+
+        stats_html += '''
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 按年份统计 -->
+            <div>
+                <h4>按年份统计</h4>
+                <table style="width:100%; border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#e9ecef;">
+                            <th style="padding:10px; border:1px solid #dee2e6;">年份</th>
+        '''
+
+        for name, _ in achievement_models:
+            stats_html += f'<th style="padding:10px; border:1px solid #dee2e6;">{name}</th>'
+        stats_html += '<th style="padding:10px; border:1px solid #dee2e6;">总计</th>'
+        stats_html += '''
+                        </tr>
+                    </thead>
+                    <tbody>
+        '''
+
+        for year in sorted(team_stat['by_year'].keys(), reverse=True):
+            year_data = team_stat['by_year'][year]
+            year_total = sum(year_data.values())
+            stats_html += f'<tr><td style="padding:10px; border:1px solid #dee2e6;">{year}</td>'
+            for name, _ in achievement_models:
+                stats_html += f'<td style="padding:10px; border:1px solid #dee2e6;">{year_data[name]}</td>'
+            stats_html += f'<td style="padding:10px; border:1px solid #dee2e6;"><strong>{year_total}</strong></td></tr>'
+
+        stats_html += '''
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
+        '''
 
-    <!-- 按成员统计 -->
-    <div style="margin-bottom:30px;">
-        <h3>按成员统计（仅统计公开给本团队的成果）</h3>
-        <table style="width:100%; border-collapse:collapse;">
-            <thead>
-                <tr style="background:#e9ecef;">
-                    <th style="padding:10px; border:1px solid #dee2e6;">团队成员</th>
-    '''
-    # 成员统计表头
-    for name, _ in achievement_models:
-        stats_html += f'<th style="padding:10px; border:1px solid #dee2e6;">{name}</th>'
-    stats_html += '<th style="padding:10px; border:1px solid #dee2e6;">总计</th>'
-    stats_html += '''
-                </tr>
-            </thead>
-            <tbody>
-    '''
-    # 成员统计数据
-    for username, counts in stats['by_member'].items():
-        stats_html += f'<tr><td style="padding:10px; border:1px solid #dee2e6;">{username}</td>'
-        for name, _ in achievement_models:
-            stats_html += f'<td style="padding:10px; border:1px solid #dee2e6;">{counts[name]}</td>'
-        stats_html += f'<td style="padding:10px; border:1px solid #dee2e6;"><strong>{counts["总计"]}</strong></td></tr>'
-    stats_html += '''
-            </tbody>
-        </table>
-    </div>
-
-    <!-- 按年份统计 -->
-    <div>
-        <h3>按年份统计（仅统计公开给本团队的成果）</h3>
-        <table style="width:100%; border-collapse:collapse;">
-            <thead>
-                <tr style="background:#e9ecef;">
-                    <th style="padding:10px; border:1px solid #dee2e6;">年份</th>
-    '''
-    # 年份统计表头
-    for name, _ in achievement_models:
-        stats_html += f'<th style="padding:10px; border:1px solid #dee2e6;">{name}</th>'
-    stats_html += '<th style="padding:10px; border:1px solid #dee2e6;">总计</th>'
-    stats_html += '''
-                </tr>
-            </thead>
-            <tbody>
-    '''
-    # 年份统计数据
-    for year in sorted(stats['by_year'].keys(), reverse=True):
-        year_data = stats['by_year'][year]
-        year_total = sum(year_data.values())
-        stats_html += f'<tr><td style="padding:10px; border:1px solid #dee2e6;">{year}</td>'
-        for name, _ in achievement_models:
-            stats_html += f'<td style="padding:10px; border:1px solid #dee2e6;">{year_data[name]}</td>'
-        stats_html += f'<td style="padding:10px; border:1px solid #dee2e6;"><strong>{year_total}</strong></td></tr>'
-    stats_html += '''
-            </tbody>
-        </table>
-    </div>
-    '''
     return render_base_layout('团队成果统计', stats_html, current_user)
 
 
@@ -5474,6 +5597,9 @@ def journal_paper_manage():
         {'name': 'doi', 'label': 'DOI', 'type': 'text'},
         {'name': 'publish_year', 'label': '发表年份', 'type': 'integer'},
         {'name': 'publish_date', 'label': '发表日期', 'type': 'date'},
+        {'name': 'contribution_degree', 'label': '贡献度', 'type': 'select', 'options': ['第一作者', '第二作者', '第三作者', '通讯作者', '独立作者', '其他']},
+        {'name': 'similarity_check', 'label': '查重率(%)', 'type': 'float'},
+        {'name': 'similarity_report', 'label': '查重报告', 'type': 'file'},
         {'name': 'public_team_ids', 'label': '公开团队', 'type': 'select_multiple'},
         {'name': 'attachment', 'label': '论文附件', 'type': 'file'}
     ]
@@ -5525,6 +5651,9 @@ def conference_paper_manage():
         {'name': 'page_range', 'label': '起止页码', 'type': 'text'},
         {'name': 'doi', 'label': 'DOI', 'type': 'text'},
         {'name': 'publish_year', 'label': '发表年份', 'type': 'integer'},
+        {'name': 'contribution_degree', 'label': '贡献度', 'type': 'select', 'options': ['第一作者', '第二作者', '第三作者', '通讯作者', '独立作者', '其他']},
+        {'name': 'similarity_check', 'label': '查重率(%)', 'type': 'float'},
+        {'name': 'similarity_report', 'label': '查重报告', 'type': 'file'},
         {'name': 'public_team_ids', 'label': '公开团队', 'type': 'select_multiple'},
         {'name': 'attachment', 'label': '论文附件', 'type': 'file'}
     ]
@@ -5680,37 +5809,55 @@ def teaching_project_manage():
     if not current_user:
         return redirect(url_for('login'))
 
-    # 获取字典表选项
-    project_types = [t.type_name for t in ProjectType.query.order_by(ProjectType.sort_order).all()]
-    project_levels = [l.level_name for l in ProjectLevel.query.order_by(ProjectLevel.sort_order).all()]
-    project_categories = [c.category_name for c in ProjectCategory.query.order_by(ProjectCategory.sort_order).all()]
-    project_statuses = [s.status_name for s in ProjectStatus.query.order_by(ProjectStatus.sort_order).all()]
-    
     fields_config = [
         {'name': 'title', 'label': '项目名称', 'type': 'text', 'required': True},
         {'name': 'project_code', 'label': '项目编号', 'type': 'text'},
-        {'name': 'project_type_id', 'label': '项目类型', 'type': 'select', 'options': project_types},
+        {'name': 'project_type_id', 'label': '项目类型', 'type': 'select', 'options': []},
         {'name': 'project_leader', 'label': '项目负责人', 'type': 'text'},
         {'name': 'project_members', 'label': '项目参与人', 'type': 'text', 'placeholder': '多人请用顿号分隔'},
         {'name': 'approval_department', 'label': '项目批准部门', 'type': 'text'},
         {'name': 'approval_date', 'label': '项目立项时间', 'type': 'date'},
-        {'name': 'project_level_id', 'label': '项目级别', 'type': 'select', 'options': project_levels},
-        {'name': 'project_category_id', 'label': '项目类别', 'type': 'select', 'options': project_categories},
+        {'name': 'project_level_id', 'label': '项目级别', 'type': 'select', 'options': []},
+        {'name': 'project_category_id', 'label': '项目类别', 'type': 'select', 'options': []},
         {'name': 'funding', 'label': '项目经费（元）', 'type': 'number', 'step': '0.01'},
         {'name': 'start_date', 'label': '项目开始时间', 'type': 'date'},
         {'name': 'end_date', 'label': '项目结束时间', 'type': 'date'},
-        {'name': 'project_status_id', 'label': '项目状态', 'type': 'select', 'options': project_statuses},
+        {'name': 'project_status_id', 'label': '项目状态', 'type': 'select', 'options': []},
         {'name': 'public_team_ids', 'label': '公开团队', 'type': 'select_multiple'},
         {'name': 'attachment', 'label': '项目附件', 'type': 'file'}
     ]
 
     action = request.args.get('action', 'list')
     if request.method == 'POST':
+        project_types = ProjectType.query.order_by(ProjectType.sort_order).all()
+        project_levels = ProjectLevel.query.order_by(ProjectLevel.sort_order).all()
+        project_categories = ProjectCategory.query.order_by(ProjectCategory.sort_order).all()
+        project_statuses = ProjectStatus.query.order_by(ProjectStatus.sort_order).all()
+        fields_config[2]['options'] = [(t.id, t.type_name) for t in project_types]
+        fields_config[7]['options'] = [(l.id, l.level_name) for l in project_levels]
+        fields_config[8]['options'] = [(c.id, c.category_name) for c in project_categories]
+        fields_config[12]['options'] = [(s.id, s.status_name) for s in project_statuses]
         return handle_achievement_submit(TeachingProject, fields_config)
 
     if action == 'add':
+        project_types = ProjectType.query.order_by(ProjectType.sort_order).all()
+        project_levels = ProjectLevel.query.order_by(ProjectLevel.sort_order).all()
+        project_categories = ProjectCategory.query.order_by(ProjectCategory.sort_order).all()
+        project_statuses = ProjectStatus.query.order_by(ProjectStatus.sort_order).all()
+        fields_config[2]['options'] = [(t.id, t.type_name) for t in project_types]
+        fields_config[7]['options'] = [(l.id, l.level_name) for l in project_levels]
+        fields_config[8]['options'] = [(c.id, c.category_name) for c in project_categories]
+        fields_config[12]['options'] = [(s.id, s.status_name) for s in project_statuses]
         return render_achievement_form(TeachingProject, '新增教研教改和课程建设项目', fields_config)
     elif action == 'edit':
+        project_types = ProjectType.query.order_by(ProjectType.sort_order).all()
+        project_levels = ProjectLevel.query.order_by(ProjectLevel.sort_order).all()
+        project_categories = ProjectCategory.query.order_by(ProjectCategory.sort_order).all()
+        project_statuses = ProjectStatus.query.order_by(ProjectStatus.sort_order).all()
+        fields_config[2]['options'] = [(t.id, t.type_name) for t in project_types]
+        fields_config[7]['options'] = [(l.id, l.level_name) for l in project_levels]
+        fields_config[8]['options'] = [(c.id, c.category_name) for c in project_categories]
+        fields_config[12]['options'] = [(s.id, s.status_name) for s in project_statuses]
         item_id = request.args.get('id')
         return render_achievement_form(TeachingProject, '修改教研教改和课程建设项目', fields_config, item_id)
     elif action == 'delete':
@@ -5724,6 +5871,7 @@ def teaching_project_manage():
         return render_achievement_stats(TeachingProject, '教研教改和课程建设项目', fields_config, current_user)
     else:
         return render_achievement_list(TeachingProject, '教研教改和课程建设项目管理', fields_config, current_user)
+
 
 # 6. 专利管理（复用通用函数）
 
@@ -5774,7 +5922,7 @@ def patent_manage():
         return render_achievement_list(Patent, '专利管理', fields_config, current_user)
 
 
-# 7. 软件著作管理（复用通用函数）
+# 7. 软件著作权管理（复用通用函数）
 @app.route('/achievement/software_copyright', methods=['GET', 'POST'])
 def software_copyright_manage():
     current_user = get_current_user()
@@ -5800,10 +5948,10 @@ def software_copyright_manage():
         return handle_achievement_submit(SoftwareCopyright, fields_config)
 
     if action == 'add':
-        return render_achievement_form(SoftwareCopyright, '新增软件著作', fields_config)
+        return render_achievement_form(SoftwareCopyright, '新增软件著作权', fields_config)
     elif action == 'edit':
         item_id = request.args.get('id')
-        return render_achievement_form(SoftwareCopyright, '修改软件著作', fields_config, item_id)
+        return render_achievement_form(SoftwareCopyright, '修改软件著作权', fields_config, item_id)
     elif action == 'delete':
         item_id = request.args.get('id')
         return handle_achievement_delete(SoftwareCopyright, item_id)
@@ -5812,9 +5960,9 @@ def software_copyright_manage():
         end_date = request.args.get('end_date')
         return export_achievement_excel(SoftwareCopyright, fields_config, current_user, start_date, end_date)
     elif action == 'stats':
-        return render_achievement_stats(SoftwareCopyright, '软件著作', fields_config, current_user)
+        return render_achievement_stats(SoftwareCopyright, '软件著作权', fields_config, current_user)
     else:
-        return render_achievement_list(SoftwareCopyright, '软件著作管理', fields_config, current_user)
+        return render_achievement_list(SoftwareCopyright, '软件著作权管理', fields_config, current_user)
 
 
 # 8. 教学成果获奖管理（复用通用函数）
@@ -5973,23 +6121,35 @@ def member_achievements():
         return redirect(url_for('index'))
 
     # 获取筛选参数
+    team_id = request.args.get('team_id', type=int)
     member_id = request.args.get('member_id')
     achievement_type = request.args.get('type', 'all')
 
-    # 获取当前用户管理的团队ID
+    # 获取当前用户管理的所有团队
     managed_teams = Team.query.filter_by(leader_id=current_user.id).all()
-    managed_team_ids = [str(t.id) for t in managed_teams]
 
-    # 获取团队信息
-    teams = Team.query.filter_by(leader_id=current_user.id).all()
-    team_ids = [t.id for t in teams]
-    team_user_ids = [ut.user_id for ut in UserTeam.query.filter(UserTeam.team_id.in_(team_ids)).all()]
-
-    if not team_user_ids:
-        content = '<div class="alert alert-warning">暂无团队成员数据！</div>'
+    if not managed_teams:
+        content = '<div class="alert alert-warning">暂无管理的团队！</div>'
         return render_base_layout('团队成员成果详情', content, current_user)
 
-    # 获取团队成员列表
+    # 如果未选择团队，默认选择第一个团队
+    if not team_id:
+        team_id = managed_teams[0].id
+
+    # 获取选中团队的信息和成员
+    selected_team = db.session.get(Team, team_id)
+    if not selected_team or selected_team.leader_id != current_user.id:
+        flash('无权访问该团队！', 'danger')
+        return redirect(url_for('index'))
+
+    team_user_ids = [ut.user_id for ut in UserTeam.query.filter_by(team_id=team_id).all()]
+    managed_team_ids = [str(team_id)]
+
+    if not team_user_ids:
+        content = '<div class="alert alert-warning">该团队暂无成员！</div>'
+        return render_base_layout('团队成员成果详情', content, current_user)
+
+    # 获取该团队的成员列表
     team_members = User.query.filter(User.id.in_(team_user_ids)).all()
 
     # 成果类型映射
@@ -6001,7 +6161,7 @@ def member_achievements():
         'monograph': '专著',
         'teaching_project': '教研教改和课程建设项目',
         'patent': '专利',
-        'software_copyright': '软件著作',
+        'software_copyright': '软件著作权',
         'teaching_achievement_award': '教学成果获奖',
         'teaching_competition_award': '教学竞赛获奖',
         'student_guidance_award': '指导学生获奖'
@@ -6026,8 +6186,19 @@ def member_achievements():
         <form method="GET">
             <div class="form-row" style="display:flex; gap:20px; margin-bottom:10px;">
                 <div class="form-group" style="flex:1;">
+                    <label>选择团队</label>
+                    <select name="team_id" onchange="this.form.submit()">
+    '''
+    for team in managed_teams:
+        selected = 'selected' if team.id == team_id else ''
+        filter_html += f'<option value="{team.id}" {selected}>{team.name}</option>'
+
+    filter_html += f'''
+                    </select>
+                </div>
+                <div class="form-group" style="flex:1;">
                     <label>选择团队成员</label>
-                    <select name="member_id" required onchange="this.form.submit()">
+                    <select name="member_id" onchange="this.form.submit()">
                         <option value="">全部成员</option>
     '''
     for member in team_members:
@@ -6053,17 +6224,14 @@ def member_achievements():
     </div>
     '''
 
-    # 查询成果数据（核心：仅显示公开给当前团队的成果）
+    # 查询成果数据（核心：仅显示公开给当前选中团队的成果）
     achievements = []
 
     def filter_public_achievements(query):
-        """过滤出公开给当前团队的成果"""
-        or_conditions = []
-        for team_id in managed_team_ids:
-            or_conditions.append(
-                func.instr(func.concat(',', model.public_team_ids, ','), func.concat(',', team_id, ',')) > 0
-            )
-        return query.filter(or_(*or_conditions))
+        """过滤出公开给当前选中团队的成果"""
+        return query.filter(
+            func.instr(func.concat(',', model.public_team_ids, ','), func.concat(',', str(team_id), ',')) > 0
+        )
 
     if member_id and achievement_type != 'all' and achievement_type in model_mapping:
         # 筛选指定成员的指定类型成果（仅公开给当前团队的）
@@ -6099,27 +6267,26 @@ def member_achievements():
                 item.type_name = [k for k, v in model_mapping.items() if v == model][0]
                 achievements.append(item)
 
-    # 生成成果列表
+        # 生成成果列表
     list_html = '''
-    <table style="width:100%; border-collapse:collapse;">
-        <thead>
-            <tr style="background:#e9ecef;">
-                <th style="padding:10px; border:1px solid #dee2e6;">成果类型</th>
-                <th style="padding:10px; border:1px solid #dee2e6;">成果名称</th>
-                <th style="padding:10px; border:1px solid #dee2e6;">所属成员</th>
-                <th style="padding:10px; border:1px solid #dee2e6;">创建时间</th>
-                <th style="padding:10px; border:1px solid #dee2e6;">操作</th>
-            </tr>
-        </thead>
-        <tbody>
-    '''
+       <table style="width:100%; border-collapse:collapse;">
+           <thead>
+               <tr style="background:#e9ecef;">
+                   <th style="padding:10px; border:1px solid #dee2e6;">成果类型</th>
+                   <th style="padding:10px; border:1px solid #dee2e6;">成果名称</th>
+                   <th style="padding:10px; border:1px solid #dee2e6;">所属成员</th>
+                   <th style="padding:10px; border:1px solid #dee2e6;">创建时间</th>
+               </tr>
+           </thead>
+           <tbody>
+       '''
 
     if not achievements:
         list_html += '''
-        <tr>
-            <td colspan="5" style="padding:20px; text-align:center; border:1px solid #dee2e6;">暂无成果数据（仅显示成员公开给本团队的成果）</td>
-        </tr>
-        '''
+           <tr>
+               <td colspan="4" style="padding:20px; text-align:center; border:1px solid #dee2e6;">暂无成果数据（仅显示成员公开给本团队的成果）</td>
+           </tr>
+           '''
     else:
         for item in achievements:
             # 获取成果类型名称
@@ -6135,25 +6302,19 @@ def member_achievements():
             # 创建时间
             create_time = item.create_time.strftime('%Y-%m-%d %H:%M') if hasattr(item, 'create_time') else ''
 
-            # 查看详情链接
-            detail_link = f'/achievement/{achievement_type if achievement_type != "all" else item.type_name}?action=edit&id={item.id}'
-
             list_html += f'''
-            <tr>
-                <td style="padding:10px; border:1px solid #dee2e6;">{type_name}</td>
-                <td style="padding:10px; border:1px solid #dee2e6;">{getattr(item, 'title', '无名称')}</td>
-                <td style="padding:10px; border:1px solid #dee2e6;">{member_name}</td>
-                <td style="padding:10px; border:1px solid #dee2e6;">{create_time}</td>
-                <td style="padding:10px; border:1px solid #dee2e6;">
-                    <a href="{detail_link}" class="btn" style="padding:5px 10px; font-size:12px;">查看详情</a>
-                </td>
-            </tr>
-            '''
+               <tr>
+                   <td style="padding:10px; border:1px solid #dee2e6;">{type_name}</td>
+                   <td style="padding:10px; border:1px solid #dee2e6;">{getattr(item, 'title', '无名称')}</td>
+                   <td style="padding:10px; border:1px solid #dee2e6;">{member_name}</td>
+                   <td style="padding:10px; border:1px solid #dee2e6;">{create_time}</td>
+               </tr>
+               '''
 
     list_html += '''
-        </tbody>
-    </table>
-    '''
+           </tbody>
+       </table>
+       '''
 
     content = filter_html + list_html
     return render_base_layout('团队成员成果详情', content, current_user)
@@ -6272,11 +6433,46 @@ def team_list():
 
     # 处理创建团队请求（仅管理员/团队负责人可创建）
     if request.method == 'POST':
-        # 权限控制：仅管理员或团队负责人可创建团队
-        if current_user.role not in ['admin', 'team_leader']:
-            flash('无创建团队权限！', 'danger')
+        action = request.form.get('action', '')
+
+        # 处理修改团队名称
+        if action == 'edit_team_name':
+            team_id = request.form.get('team_id')
+            new_team_name = request.form.get('team_name', '').strip()
+
+            if not team_id or not new_team_name:
+                flash('团队ID和名称不能为空！', 'danger')
+                return redirect(url_for('team_list'))
+
+            team = db.session.get(Team, team_id)
+            if not team:
+                flash('团队不存在！', 'danger')
+                return redirect(url_for('team_list'))
+
+            # 权限检查：只有团队负责人或管理员可以修改
+            if current_user.id != team.leader_id and current_user.role != 'admin':
+                flash('无修改团队名称权限！', 'danger')
+                return redirect(url_for('team_list'))
+
+            # 检查新名称是否与其他团队重复
+            existing_team = Team.query.filter_by(name=new_team_name).first()
+            if existing_team and existing_team.id != team.id:
+                flash('团队名称已存在！', 'danger')
+                return redirect(url_for('team_list'))
+
+            try:
+                old_name = team.name
+                team.name = new_team_name
+                team.update_time = datetime.utcnow()
+                db.session.commit()
+                flash(f'团队名称已从「{old_name}」修改为「{new_team_name}」！', 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f'修改团队名称失败：{str(e)}', 'danger')
+
             return redirect(url_for('team_list'))
 
+        # 处理创建团队
         team_name = request.form.get('team_name', '').strip()
         if not team_name:
             flash('团队名称不能为空！', 'danger')
@@ -6361,10 +6557,26 @@ def team_list():
         action_buttons = ''
         if current_user.id == team.leader_id or current_user.role == 'admin':
             action_buttons = f'''
-                <a href="/team/manage_members?team_id={team.id}" class="btn" style="padding:5px 10px; font-size:12px; margin-right:5px;">管理成员</a>
-                <a href="/team/achievements?team_id={team.id}" class="btn" style="padding:5px 10px; font-size:12px; margin-right:5px;">成果统计</a>
-                <a href="/team/member_achievements?team_id={team.id}" class="btn" style="padding:5px 10px; font-size:12px;">成员成果</a>
-                '''
+                        <div style="display:flex; gap:5px; margin-top:15px; flex-wrap:wrap;">
+                            <button onclick="toggleEditForm({team.id})" class="btn" style="padding:5px 10px; font-size:12px; background:#3498db;">修改名称</button>
+                            <a href="/team/manage_members?team_id={team.id}" class="btn" style="padding:5px 10px; font-size:12px; background:#3498db;">管理成员</a>
+                            <a href="/team/achievements?team_id={team.id}" class="btn" style="padding:5px 10px; font-size:12px; background:#3498db;">成果统计</a>
+                            <a href="/team/member_achievements?team_id={team.id}" class="btn" style="padding:5px 10px; font-size:12px; background:#3498db;">成员成果</a>
+                        </div>
+
+                        <!-- 修改团队名称表单（默认隐藏） -->
+                        <div id="editTeamForm_{team.id}" style="display:none; margin-top:10px; padding:10px; border:1px solid #f39c12; border-radius:5px; background:#fef9e7;">
+                            <form method="POST" style="display:flex; gap:10px; align-items:end;">
+                                <input type="hidden" name="action" value="edit_team_name">
+                                <input type="hidden" name="team_id" value="{team.id}">
+                                <div style="flex:1;">
+                                    <input type="text" name="team_name" value="{team.name}" required style="width:100%; padding:5px; border:1px solid #ddd; border-radius:3px;">
+                                </div>
+                                <button type="submit" class="btn" style="padding:5px 10px; font-size:12px; background:#27ae60;">保存</button>
+                                <button type="button" onclick="toggleEditForm({team.id})" class="btn" style="padding:5px 10px; font-size:12px; background:#95a5a6;">取消</button>
+                            </form>
+                        </div>
+                        '''
         elif current_user.role == 'teacher':
             action_buttons = '<span style="color:#7f8c8d;">普通成员（仅查看）</span>'
 
@@ -6387,6 +6599,12 @@ def team_list():
             // 显示/隐藏创建团队表单
             function toggleCreateForm() {
                 const form = document.getElementById('createTeamForm');
+                form.style.display = form.style.display === 'none' ? 'block' : 'none';
+            }
+            
+            // 显示/隐藏修改团队名称表单
+            function toggleEditForm(teamId) {
+                const form = document.getElementById('editTeamForm_' + teamId);
                 form.style.display = form.style.display === 'none' ? 'block' : 'none';
             }
         </script>
@@ -6466,7 +6684,7 @@ def journal_paper_import():
                         corresponding_authors=paper.get('通讯作者', ''),
                         journal_name=paper['期刊名称'],
                         inclusion_status=paper.get('论文收录情况', ''),
-                        year=paper.get('年') or ai_result.get('卷'),
+                        year=ai_result.get('年'),
                         volume=paper.get('卷') or ai_result.get('卷'),
                         issue=paper.get('期') or ai_result.get('期'),
                         page_range=paper.get('起止页码') or ai_result.get('起止页码'),
@@ -6594,25 +6812,25 @@ def journal_paper_import():
 
     # GET 请求：显示导入表单
     form_html = '''
-    <h2>期刊论文智能导入（知网爬取）</h2>
-    <form method="POST">
-        <div class="form-group">
-            <label>搜索作者 <span style="color:red;">*</span></label>
-            <input type="text" name="keyword" placeholder="作者名" required>
-        </div>
-        <div class="form-group">
-            <label>最大导入数量</label>
-            <input type="number" name="max_papers" value="3" min="1" max="10">
-        </div>
-        <div class="form-group">
-            <name="driver_path" value="C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedgedriver.exe" style="width:100%;">
-        </div>
-        <div class="form-group">
-            <button type="submit" class="btn" style="background:#27ae60;">开始智能导入</button>
-            <a href="/achievement/journal_paper" class="btn" style="background:#95a5a6; margin-left:10px;">取消</a>
-        </div>
-    </form>
-    '''
+        <h2>期刊论文智能导入（知网爬取）</h2>
+        <form method="POST">
+            <div class="form-group">
+                <label>搜索作者 <span style="color:red;">*</span></label>
+                <input type="text" name="keyword" placeholder="作者名" required>
+            </div>
+            <div class="form-group">
+                <label>导入论文的数量（按照发表时间排序）</label>
+                <input type="number" name="max_papers" value="3" min="1" max="10">
+            </div>
+            <div class="form-group">
+                <name="driver_path" value="C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedgedriver.exe" style="width:100%;">
+            </div>
+            <div class="form-group" style="display:flex; gap:10px; align-items:center;">
+                <button type="submit" class="btn" style="background:#27ae60;">开始智能导入</button>
+                <a href="/achievement/journal_paper" class="btn" style="background:#95a5a6;">取消</a>
+            </div>
+        </form>
+        '''
     return render_base_layout('期刊论文智能导入', form_html, current_user)
 
 
@@ -6838,25 +7056,25 @@ def conference_paper_import():
 
     # GET 请求：显示导入表单
     form_html = '''
-    <h2>会议论文智能导入（知网爬取）</h2>
-    <form method="POST">
-        <div class="form-group">
-            <label>搜索作者 <span style="color:red;">*</span></label>
-            <input type="text" name="keyword" placeholder="作者名" required>
-        </div>
-        <div class="form-group">
-            <label>最大导入数量</label>
-            <input type="number" name="max_papers" value="3" min="1" max="10">
-        </div>
-        <div class="form-group">
-            <name="driver_path" value="C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedgedriver.exe" style="width:100%;">
-        </div>
-        <div class="form-group">
-            <button type="submit" class="btn" style="background:#27ae60;">开始智能导入</button>
-            <a href="/achievement/conference_paper" class="btn" style="background:#95a5a6; margin-left:10px;">取消</a>
-        </div>
-    </form>
-    '''
+        <h2>会议论文智能导入（知网爬取）</h2>
+        <form method="POST">
+            <div class="form-group">
+                <label>搜索作者 <span style="color:red;">*</span></label>
+                <input type="text" name="keyword" placeholder="作者名" required>
+            </div>
+            <div class="form-group">
+                <label>最大导入数量</label>
+                <input type="number" name="max_papers" value="3" min="1" max="10">
+            </div>
+            <div class="form-group">
+                <name="driver_path" value="C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedgedriver.exe" style="width:100%;">
+            </div>
+            <div class="form-group" style="display:flex; gap:10px; align-items:center;">
+                <button type="submit" class="btn" style="background:#27ae60;">开始智能导入</button>
+                <a href="/achievement/conference_paper" class="btn" style="background:#95a5a6;">取消</a>
+            </div>
+        </form>
+        '''
     return render_base_layout('会议论文智能导入', form_html, current_user)
 
 
@@ -6894,21 +7112,23 @@ def ocr_import():
             '''
 
         form_html = f'''
-            <h2>OCR 智能导入成果（支持图片/PDF）</h2>
-            {ai_tip}
-            <form method="POST" enctype="multipart/form-data">
-                <div class="form-group">
-                    <label>上传成果图片/PDF <span style="color:red;">*</span></label>
-                    <input type="file" name="image_file" accept="image/*,.pdf" required>
-                    <p style="margin-top:5px; color:#666;">
-                        支持格式：JPG/PNG/GIF/PDF，PDF 文件会自动转换为图片逐页识别<br>
-                        <strong>文件大小限制：100MB</strong>，过大的 PDF 建议先拆分后上传
-                    </p>
-                </div>
-                <button type="submit" class="btn" style="background:#27ae60;">开始识别</button>
-                <a href="/" class="btn" style="background:#95a5a6; margin-left:10px;">取消</a>
-            </form>
-            '''
+                    <h2>OCR 智能导入成果（支持图片/PDF）</h2>
+                    {ai_tip}
+                    <form method="POST" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label>上传成果图片/PDF <span style="color:red;">*</span></label>
+                            <input type="file" name="image_file" accept="image/*,.pdf" required>
+                            <p style="margin-top:5px; color:#666;">
+                                支持格式：JPG/PNG/GIF/PDF，PDF 文件会自动转换为图片逐页识别<br>
+                                <strong>文件大小限制：100MB</strong>，过大的 PDF 建议先拆分后上传
+                            </p>
+                        </div>
+                        <div class="form-group" style="display:flex; gap:10px; align-items:center;">
+                            <button type="submit" class="btn" style="background:#27ae60;">开始识别</button>
+                            <a href="/" class="btn" style="background:#95a5a6;">取消</a>
+                        </div>
+                    </form>
+                    '''
         return render_base_layout('OCR 智能导入', form_html, current_user)
 
     # POST 请求：处理文件上传和识别
@@ -7209,17 +7429,17 @@ def ocr_import():
                                         <label>原始识别文本（可编辑）<span style="color:red;">*</span></label>
                                         <textarea name="raw_text" id="raw_text" rows="15" style="width:100%; padding:10px; font-family:monospace; font-size:13px;" required>{ocr_text}</textarea>
                                         <p style="margin-top:5px; color:#666;">
-                                            💡 提示：可直接在此编辑识别文本，或从上方详细字段中补充信息
+                                            💡 提示：可直接复制文本，并修改上方字段
                                         </p>
                                     </div>
 
                                     <!-- 置信度提示 -->
                                     {f'<div class="alert alert-warning">AI 识别置信度：<strong>{achievement_info.get("confidence", 0):.2f}</strong>（低于 0.6 建议仔细核对）</div>' if achievement_info.get('confidence', 0) > 0 else ''}
 
-                                    <div style="margin-top:30px;">
-                                        <button type="submit" name="action" value="confirm" class="btn" style="background:#27ae60; margin-right:10px;" id="submitBtn">✅ 确认导入</button>
+                                    <div style="margin-top:30px; display:flex; align-items:center; gap:10px;">
+                                        <button type="submit" name="action" value="confirm" class="btn" style="background:#27ae60;" id="submitBtn">✅ 确认导入</button>
                                         <button type="button" onclick="window.location.href='/achievement/ocr_import'" class="btn" style="background:#95a5a6;">🔄 重新识别</button>
-                                        <a href="/" class="btn" style="background:#3498db; margin-left:10px;">🏠 返回首页</a>
+                                        <a href="/" class="btn" style="background:#3498db;">🏠 返回首页</a>
                                     </div>
                                 </form>
 
@@ -7366,17 +7586,181 @@ def ocr_import():
                     if os.path.exists(img_path):
                         os.remove(img_path)
 
-    # 错误情况处理
-    error_message = locals().get('msg', '处理过程中发生未知错误')
-    content = f'''
-        <div class="alert alert-danger">
-            <h4>操作失败</h4>
-            <p>{error_message}</p>
+    if not ocr_text.strip():
+        flash('未识别到文本内容，已为您创建空的教研教改项目表单，请手动填写', 'warning')
+    else:
+        flash('识别完成，请在下方编辑成果信息', 'info')
+
+        # 构建默认的教研教改项目信息
+    achievement_info = {
+        'type_name': '教研教改和课程建设项目',
+        'title': '',
+        'raw_text': ocr_text,
+        'confidence': 0
+    }
+
+    # 生成成果类型选项
+    type_options = ''
+    for type_name in achievement_rules.keys():
+        selected = 'selected' if type_name == '教研教改和课程建设项目' else ''
+        type_options += f'<option value="{type_name}" {selected}>{type_name}</option>'
+
+    # 生成教研教改项目的字段表单
+    detail_fields_html = '''
+        <div class="form-group">
+            <label>项目名称</label>
+            <input type="text" name="detail_title" value="" placeholder="请输入项目名称">
         </div>
-        <a href="/achievement/ocr_import" class="btn">重新识别</a>
-        <a href="/" class="btn">返回首页</a>
-    '''
-    return render_base_layout('OCR 智能导入', content, current_user)
+        <div class="form-group">
+            <label>项目编号</label>
+            <input type="text" name="detail_project_code" value="" placeholder="请输入项目编号">
+        </div>
+        <div class="form-group">
+            <label>项目负责人</label>
+            <input type="text" name="detail_project_leader" value="" placeholder="请输入项目负责人">
+        </div>
+        <div class="form-group">
+            <label>项目参与人</label>
+            <input type="text" name="detail_project_members" value="" placeholder="请输入项目参与人">
+        </div>
+        <div class="form-group">
+            <label>批准部门</label>
+            <input type="text" name="detail_approval_department" value="" placeholder="请输入批准部门">
+        </div>
+        <div class="form-group">
+            <label>立项时间</label>
+            <input type="date" name="detail_approval_date" value="">
+        </div>
+        <div class="form-group">
+            <label>开始时间</label>
+            <input type="date" name="detail_start_date" value="">
+        </div>
+        <div class="form-group">
+            <label>结束时间</label>
+            <input type="date" name="detail_end_date" value="">
+        </div>
+        <div class="form-group">
+            <label>经费</label>
+            <input type="number" name="detail_funding" value="" placeholder="请输入经费">
+        </div>
+        '''
+
+    form_content = f'''
+        <form method="POST" action="/achievement/ocr_import/confirm" id="confirmForm">
+            <input type="hidden" name="ocr_text" id="ocr_text" value="{ocr_text.replace('"', '&quot;')}">
+            <input type="hidden" name="ai_data" id="ai_data" value='{{}}'>
+
+            <div style="margin-bottom:20px;">
+                <div class="form-group">
+                    <label>成果类型 <span style="color:red;">*</span></label>
+                    <select name="type_name" id="type_name" required>
+                        {type_options}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>成果名称 <span style="color:red;">*</span></label>
+                    <input type="text" name="title" id="title" value="" required placeholder="请输入成果名称" onblur="checkDuplicate()">
+                    <div id="duplicateTip" style="margin-top:8px; font-size:14px; padding:10px; border-radius:4px; display:none;"></div>
+                </div>
+            </div>
+
+            <!-- 详细字段区域 -->
+            <div id="detailFieldsArea" style="margin-bottom:20px; padding:15px; background:#f8f9fa; border-radius:5px;">
+                <h5 style="margin-bottom:15px;">📋 详细字段（可手动填写）</h5>
+                {detail_fields_html}
+            </div>
+
+            <!-- 原始识别文本区域 -->
+            <div class="form-group">
+                <label>原始识别文本（可编辑）<span style="color:red;">*</span></label>
+                <textarea name="raw_text" id="raw_text" rows="15" style="width:100%; padding:10px; font-family:monospace; font-size:13px;" required>{ocr_text}</textarea>
+                <p style="margin-top:5px; color:#666;">
+                    💡 提示：可直接在此编辑识别文本，或从上方详细字段中补充信息
+                </p>
+            </div>
+
+            <div style="margin-top:30px; display:flex; align-items:center; gap:10px;">
+                <button type="submit" name="action" value="confirm" class="btn" style="background:#27ae60;" id="submitBtn">✅ 确认导入</button>
+                <button type="button" onclick="window.location.href='/achievement/ocr_import'" class="btn" style="background:#95a5a6;">🔄 重新识别</button>
+                <a href="/" class="btn" style="background:#3498db;">🏠 返回首页</a>
+            </div>
+        </form>
+
+        <script>
+            let isDuplicate = false;
+
+            // 查重函数
+            async function checkDuplicate() {{
+                const title = document.getElementById('title').value.trim();
+                const typeName = document.getElementById('type_name').value;
+                const tipDiv = document.getElementById('duplicateTip');
+                const submitBtn = document.getElementById('submitBtn');
+
+                if (!title) {{
+                    tipDiv.style.display = 'none';
+                    tipDiv.innerHTML = '';
+                    isDuplicate = false;
+                    return;
+                }}
+
+                tipDiv.style.display = 'block';
+                tipDiv.style.backgroundColor = '#fff3cd';
+                tipDiv.style.color = '#856404';
+                tipDiv.style.border = '1px solid #ffc107';
+                tipDiv.innerHTML = '⏳ 正在检查重复...';
+
+                try {{
+                    const response = await fetch('/achievement/check_duplicate', {{
+                        method: 'POST',
+                        headers: {{'Content-Type': 'application/json'}},
+                        body: JSON.stringify({{title: title, type_name: typeName}})
+                    }});
+
+                    const result = await response.json();
+
+                    if (result.exists) {{
+                        tipDiv.style.backgroundColor = '#f8d7da';
+                        tipDiv.style.color = '#721c24';
+                        tipDiv.style.border = '1px solid #f5c6cb';
+                        tipDiv.innerHTML = '<strong>❌ 检测到重复成果！</strong><br>《' + title + '》已存在于数据库中，无法重复导入！<br><small>' + (result.message || '') + '</small>';
+                        isDuplicate = true;
+                        submitBtn.disabled = true;
+                        submitBtn.style.background = '#ccc';
+                        submitBtn.style.cursor = 'not-allowed';
+                        submitBtn.title = '检测到重复成果，无法导入';
+                    }} else {{
+                        tipDiv.style.backgroundColor = '#d4edda';
+                        tipDiv.style.color = '#155724';
+                        tipDiv.style.border = '1px solid #c3e6cb';
+                        tipDiv.innerHTML = '<strong>✅ 未检测到重复</strong><br>可以导入该成果';
+                        isDuplicate = false;
+                        submitBtn.disabled = false;
+                        submitBtn.style.background = '#27ae60';
+                        submitBtn.style.cursor = 'pointer';
+                        submitBtn.removeAttribute('title');
+                    }}
+                }} catch (error) {{
+                    console.error('查重检查失败:', error);
+                    tipDiv.style.display = 'none';
+                    tipDiv.innerHTML = '';
+                    isDuplicate = false;
+                    submitBtn.disabled = false;
+                }}
+            }}
+
+            // 表单提交前再次检查
+            document.getElementById('confirmForm').addEventListener('submit', function(e) {{
+                if (isDuplicate) {{
+                    e.preventDefault();
+                    alert('检测到重复成果，无法导入！请修改成果名称。');
+                    return false;
+                }}
+            }});
+        </script>
+        '''
+
+    return render_base_layout('OCR 智能导入 - 结果确认', form_content, current_user)
 
 
 @app.route('/achievement/ocr_import/confirm', methods=['POST'])
@@ -7743,7 +8127,7 @@ def team_voice_export():
         </div>
         <a href="/team/list" class="btn">返回团队列表</a>
         '''
-        return render_base_layout('团队语音导出成果', content, current_user)
+        return render_base_layout('语音导出团队成果', content, current_user)
 
     managed_teams = Team.query.filter_by(leader_id=current_user.id).all()
     if not managed_teams:
@@ -7753,7 +8137,7 @@ def team_voice_export():
             </div>
             <a href="/team/list" class="btn">创建团队</a>
             '''
-        return render_base_layout('团队语音导出成果', content, current_user)
+        return render_base_layout('语音导出团队成果', content, current_user)
 
     # GET 请求：显示团队选择页面
     if request.method == 'GET':
@@ -7763,7 +8147,7 @@ def team_voice_export():
         ])
 
         form_html = f'''
-    <h2>团队语音导出成果</h2>
+    <h2>语音导出团队成果</h2>
     <div class="alert alert-info">
         支持语音指令示例：<br>
         - 导出张三老师的 2024 年期刊论文<br>
@@ -7914,7 +8298,7 @@ def team_voice_export():
         }});
     </script>
     '''
-        return render_base_layout('团队语音导出成果', form_html, current_user)
+        return render_base_layout('语音导出团队成果', form_html, current_user)
 
     # POST 请求：处理语音识别和指令解析
     try:
@@ -8027,7 +8411,7 @@ def team_voice_export():
 
     # 修复：修正JavaScript模板字符串语法，移除多余的$符号
     form_html = f'''
-<h2>团队语音导出成果（{current_team.name}）</h2>
+<h2>语音导出团队成果（{current_team.name}）</h2>
 <div class="alert alert-info">
     支持语音指令示例：<br>
     - 导出张三老师的2024年期刊论文<br>
@@ -8151,7 +8535,7 @@ def team_voice_export():
 </script>
 '''
 
-    return render_base_layout(f'团队语音导出成果 - {current_team.name}', form_html, current_user)
+    return render_base_layout(f'语音导出团队成果 - {current_team.name}', form_html, current_user)
 
 @app.route('/team/export_specified')
 def team_export_specified():
@@ -8856,7 +9240,7 @@ def batch_import():
             ('monograph', '专著'),
             ('teaching_project', '教研教改和课程建设项目'),
             ('patent', '专利'),
-            ('software_copyright', '软件著作'),
+            ('software_copyright', '软件著作权'),
             ('teaching_achievement_award', '教学成果获奖'),
             ('teaching_competition_award', '教学竞赛获奖'),
             ('student_guidance_award', '指导学生获奖')
@@ -8923,7 +9307,7 @@ def batch_import_by_type(achievement_type):
         'monograph': ('Monograph', '专著'),
         'teaching_project': ('TeachingProject', '教研教改和课程建设项目'),
         'patent': ('Patent', '专利'),
-        'software_copyright': ('SoftwareCopyright', '软件著作'),
+        'software_copyright': ('SoftwareCopyright', '软件著作权'),
         'teaching_achievement_award': ('TeachingAchievementAward', '教学成果获奖'),
         'teaching_competition_award': ('TeachingCompetitionAward', '教学竞赛获奖'),
         'student_guidance_award': ('StudentGuidanceAward', '指导学生获奖')
@@ -8983,7 +9367,7 @@ def download_batch_import_template(achievement_type):
         'monograph': ('Monograph', '专著'),
         'teaching_project': ('TeachingProject', '教研教改和课程建设项目'),
         'patent': ('Patent', '专利'),
-        'software_copyright': ('SoftwareCopyright', '软件著作'),
+        'software_copyright': ('SoftwareCopyright', '软件著作权'),
         'teaching_achievement_award': ('TeachingAchievementAward', '教学成果获奖'),
         'teaching_competition_award': ('TeachingCompetitionAward', '教学竞赛获奖'),
         'student_guidance_award': ('StudentGuidanceAward', '指导学生获奖')
@@ -9417,16 +9801,16 @@ def render_confirm_page(achievement_type, type_name, parsed_data, duplicate_chec
         '''
 
     table_html += '''
-    <form method="POST" action="/achievement/batch_import/confirm">
-        <input type="hidden" name="achievement_type" value="{achievement_type}">
-        <input type="hidden" name="data_json" value="{data_json}">
+        <form method="POST" action="/achievement/batch_import/confirm">
+            <input type="hidden" name="achievement_type" value="{achievement_type}">
+            <input type="hidden" name="data_json" value='{data_json}'>
 
-        <table style="width:100%; border-collapse:collapse; margin:20px 0;">
-            <thead>
-                <tr style="background:#f5f7fa;">
-                    <th style="padding:10px; border:1px solid #dee2e6;">选择</th>
-                    <th style="padding:10px; border:1px solid #dee2e6;">序号</th>
-        '''.format(
+            <table style="width:100%; border-collapse:collapse; margin:20px 0;">
+                <thead>
+                    <tr style="background:#f5f7fa;">
+                        <th style="padding:10px; border:1px solid #dee2e6;">选择</th>
+                        <th style="padding:10px; border:1px solid #dee2e6;">序号</th>
+            '''.format(
         achievement_type=achievement_type,
         data_json=json.dumps(parsed_data, ensure_ascii=False)
     )
@@ -9484,9 +9868,16 @@ def render_confirm_page(achievement_type, type_name, parsed_data, duplicate_chec
 
 
 @app.route('/achievement/batch_import/confirm', methods=['POST'])
-def handle_batch_import_confirm(current_user):
+def handle_batch_import_confirm():
     """处理批量导入确认"""
+    current_user = get_current_user()
+
+    if not current_user:
+        flash('请先登录！', 'warning')
+        return redirect(url_for('login'))
+
     achievement_type = request.form.get('achievement_type')
+
     data_json = request.form.get('data_json')
     selected_indices_str = request.form.getlist('selected_indices')
 
@@ -9534,7 +9925,47 @@ def handle_batch_import_confirm(current_user):
     if error_count > 0:
         flash(f'失败 {error_count} 条：{"；".join(errors[:3])}{"..." if error_count > 3 else ""}', 'danger')
 
-    return redirect(url_for('batch_import'))
+    # 根据成果类型跳转到对应列表页
+    type_routes = {
+        'journal_paper': '/achievement/journal_paper',
+        'conference_paper': '/achievement/conference_paper',
+        'textbook': '/achievement/textbook',
+        'monograph': '/achievement/monograph',
+        'teaching_project': '/achievement/teaching_project',
+        'patent': '/achievement/patent',
+        'software_copyright': '/achievement/software_copyright',
+        'teaching_achievement_award': '/achievement/teaching_achievement_award',
+        'teaching_competition_award': '/achievement/teaching_competition_award',
+        'student_guidance_award': '/achievement/student_guidance_award'
+    }
+
+    redirect_url = type_routes.get(achievement_type, '/')
+
+    content = f'''
+    <div style="text-align:center; padding:50px;">
+        <h2 style="color:#27ae60;">✅ 导入完成</h2>
+        <p style="font-size:18px; margin:20px 0;">成功导入 <strong>{success_count}</strong> 条数据</p>
+    '''
+
+    if error_count > 0:
+        content += f'<p style="color:#e74c3c; font-size:16px;">失败 <strong>{error_count}</strong> 条</p>'
+        for err in errors[:5]:
+            content += f'<p style="color:#e74c3c; font-size:14px;">{err}</p>'
+        if len(errors) > 5:
+            content += f'<p style="color:#e74c3c; font-size:14px;">...还有 {len(errors) - 5} 条错误</p>'
+
+    content += f'''
+        <div style="margin-top:30px;">
+            <a href="{redirect_url}" class="btn" style="background:#27ae60; margin-right:15px;">查看导入成果</a>
+            <a href="/achievement/batch_import" class="btn" style="background:#3498db;">继续导入</a>
+            <a href="/" class="btn" style="background:#95a5a6; margin-left:15px;">返回首页</a>
+        </div>
+    </div>
+    '''
+
+    return render_base_layout('导入完成', content, current_user)
+
+    #
 
 
 def import_single_achievement(achievement_type, item_data, current_user):
@@ -9573,6 +10004,12 @@ def import_single_achievement(achievement_type, item_data, current_user):
                 # 特殊处理
                 if value == '' or value is None:
                     value = None
+
+                # 跳过关系字段（这些是外键关联对象，不是普通字符串字段）
+                if db_field in ['achievement_type', 'achievement_level', 'award_rank', 'competition_level',
+                                'patent_type', 'patent_status', 'project_type', 'project_level',
+                                'project_category', 'project_status', 'textbook_level']:
+                    continue
 
                 # 日期字段处理
                 if db_field in ['publish_date', 'conference_start_date', 'conference_end_date',
@@ -9968,4 +10405,3 @@ if __name__ == '__main__':
         print("数据库初始化完成")
 
     app.run(debug=True, host='0.0.0.0', port=5000)
-
