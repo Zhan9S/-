@@ -290,7 +290,6 @@ class JournalPaper(db.Model):
     attachment = db.Column(db.String(256))  # 论文附件路径
     contribution_degree = db.Column(db.String(50))  # 新增：贡献度（如：第一作者、通讯作者、独立作者等）
     similarity_check = db.Column(db.Float)  # 新增：查重率（百分比数值）
-    similarity_report = db.Column(db.String(256))  # 新增：查重报告文件路径
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
     update_time = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     public_team_ids = db.Column(db.Text, default='', comment='公开给的团队 ID（逗号分隔）')
@@ -303,7 +302,6 @@ class JournalPaper(db.Model):
                                    foreign_keys=[AchievementContributor.achievement_id],
                                    viewonly=True,
                                    overlaps='user')
-
 
 
 class ConferencePaper(db.Model):
@@ -325,7 +323,6 @@ class ConferencePaper(db.Model):
     related_personnel_ids = db.Column(db.Text, default='', comment='关联人员 ID（逗号分隔，关联 user 表的 id，包含录入者和共同作者）')
     contribution_degree = db.Column(db.String(50))  # 新增：贡献度（如：第一作者、通讯作者、独立作者等）
     similarity_check = db.Column(db.Float)  # 新增：查重率（百分比数值）
-    similarity_report = db.Column(db.String(256))  # 新增：查重报告文件路径
     create_time = db.Column(db.DateTime, default=datetime.utcnow)
     update_time = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     public_team_ids = db.Column(db.Text, default='', comment='公开给的团队 ID（逗号分隔）')
@@ -336,8 +333,6 @@ class ConferencePaper(db.Model):
                                    foreign_keys=[AchievementContributor.achievement_id],
                                    viewonly=True,
                                    overlaps='user')
-
-
 class TextbookLevel(db.Model):
     """教材级别表（字典表）"""
     id = db.Column(db.Integer, primary_key=True)
